@@ -8,9 +8,16 @@ import { useEffect } from 'react'
 export function useKidLock(onEscape: () => void, active = true) {
   useEffect(() => {
     if (!active) return
-    history.pushState({ kidLock: true }, '', location.href)
+    const guard = () => {
+      try {
+        history.pushState({ kidLock: true }, '', location.href)
+      } catch {
+        /* some embedded/sandboxed views block history changes */
+      }
+    }
+    guard()
     const onPop = () => {
-      history.pushState({ kidLock: true }, '', location.href)
+      guard()
       onEscape()
     }
     window.addEventListener('popstate', onPop)
