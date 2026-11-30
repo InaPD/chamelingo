@@ -1,0 +1,39 @@
+/* Camelingo design tokens. Source of truth: specs/claude-design/phase-0-design-system.md
+   and the approved mockups (mockups/source/mockups.html). */
+:root {
+  /* Colour: base / dark (3D bottom edge) / light tint */
+  --grape: #7c4dff; --grape-d: #5a2fd6; --grape-l: #efe8ff;
+  --green: #2dbe60; --green-d: #1e9a4a; --green-l: #ddf7e6;
+  --coral: #ff5a5f; --coral-d: #d93c42; --coral-l: #ffe5e5;
+  --sun: #ffc531;   --sun-d: #e0a800;   --sun-l: #fff3cf; --sun-ink: #7a5700;
+  --sky: #3ba9ff;   --sky-d: #1e86d9;   --sky-l: #e1f1ff;
+  --cream: #fff9f0;
+  --ink: #2b2d42;
+  --muted: #8a8ca0;
+  --line: #ece6da;
+  --sand: #efe9dd;
+  --off: #e8e3d8; --off-ink: #afa99c; --off-d: #d6d0c3;
+  --stage: #2a1f66; --stage-glow: #4b33b8;
+  --camera: #17182a;
+  --white: #ffffff;
+  --streak: #f08a00;
+
+  /* Type */
+  --font: "Nunito", system-ui, -apple-system, "Segoe UI", sans-serif;
+
+  /* Radius */
+  --r-button: 14px;
+  --r-tile: 16px;
+  --r-card-lg: 18px;
+  --r-sheet: 26px;
+  --r-stage: 24px;
+  --r-pill: 999px;
+
+  /* Elevation */
+  --shadow-float: 0 24px 50px -18px rgba(60, 30, 140, 0.35);
+
+  /* Motion */
+  --spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --t-fast: 150ms;
+  --t-med: 250ms;
+}
