@@ -30,11 +30,11 @@ export function isRetry(s: RoundState): boolean {
 }
 
 /** Record an answer. Match pairs are always correct once finished; mismatches only cost stars. */
-export function answer(s: RoundState, correct: boolean, mismatches = 0): RoundState {
+export function answer(s: RoundState, correct: boolean, mismatches = 0, given?: string): RoundState {
   const t = currentTask(s)
   if (!t) return s
   const retry = isRetry(s)
-  const results = retry ? s.results : [...s.results, { taskId: t.id, correct, mismatches: mismatches || undefined }]
+  const results = retry ? s.results : [...s.results, { taskId: t.id, correct, mismatches: mismatches || undefined, given: correct ? undefined : given }]
   let queue = s.queue
   let retried = s.retried
   if (!correct && !retry && !s.retried.includes(t.id)) {

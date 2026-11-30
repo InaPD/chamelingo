@@ -23,7 +23,7 @@ export function Build() {
   const a = effectiveAnalysis(draft)
 
   useEffect(() => {
-    if (!pages.length) nav('/create', { replace: true })
+    if (!pages.length && analysis.status !== 'done') nav('/create', { replace: true })
     else if (analysis.status === 'idle') startAnalysis()
   }, [pages.length, analysis.status, startAnalysis, nav])
 

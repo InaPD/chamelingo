@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { useNavigate, useParams } from 'react-router-dom'
+import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { Icon } from '../../components/Icon'
 import { Kitsi } from '../../components/Mascot'
 import { avatarVariants } from '../../components/mascotArt'
@@ -11,16 +11,19 @@ import { isMuted, setMuted } from '../../quiz/sounds'
 export function Ready() {
   const nav = useNavigate()
   const { setId = '' } = useParams()
+  const [params] = useSearchParams()
+  const practice = params.get('practice')
   const set = store.getSet(setId)
   const children = store.listChildren()
-  const [childId, setChildId] = useState(children[0]?.id)
+  const [childId, setChildId] = useState(params.get('child') ?? children[0]?.id)
   const [sound, setSound] = useState(!isMuted())
 
   if (!set) {
     nav('/', { replace: true })
     return null
   }
-  const minutes = Math.max(1, Math.round(set.tasks.length * 0.6))
+  const count = practice ? practice.split(',').length : set.tasks.length
+  const minutes = Math.max(1, Math.round(count * 0.6))
 
   const start = async () => {
     setMuted(!sound)
@@ -30,17 +33,17 @@ export function Ready() {
     } catch {
       /* not supported */
     }
-    nav(`/play/${childId}?set=${set.id}`)
+    nav(`/play/${childId}?set=${set.id}${practice ? `&practice=${practice}` : ''}`)
   }
 
   return (
     <div className="ready">
-      <button className="icon-btn icon-btn--dark ready__back" aria-label="Back to review" onClick={() => nav('/create/review')}>
+      <button className="icon-btn icon-btn--dark ready__back" aria-label="Back to review" onClick={() => nav(-1)}>
         <Icon name="back" />
       </button>
       <Kitsi pose="hello" size={160} subject={set.subject} />
       <h1>{set.title}</h1>
-      <p>{set.tasks.length} tasks · about {minutes} minutes</p>
+      <p>{practice ? `Practice round · ${count} tasks` : `${count} tasks`} · about {minutes} minutes</p>
       {children.length > 1 && (
         <div className="ready__who">
           <span>Who's playing?</span>

@@ -1,6 +1,5 @@
 import { Navigate, Route, Routes } from 'react-router-dom'
 import { Build } from './Build'
-import { DraftProvider } from './draft'
 import { Making } from './Making'
 import { Pages } from './Pages'
 import { Ready } from './Ready'
@@ -14,7 +13,7 @@ const startsWithCamera = () => typeof window !== 'undefined' && window.matchMedi
 
 export function CreateFlow() {
   return (
-    <DraftProvider>
+    <>
       <Routes>
         <Route index element={<Navigate to={startsWithCamera() ? 'snap' : 'upload'} replace />} />
         <Route path="snap" element={<Snap />} />
@@ -25,6 +24,6 @@ export function CreateFlow() {
         <Route path="review" element={<Review />} />
         <Route path="ready/:setId" element={<Ready />} />
       </Routes>
-    </DraftProvider>
+    </>
   )
 }

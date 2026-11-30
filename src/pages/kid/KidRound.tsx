@@ -1,8 +1,9 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { Kitsi } from '../../components/Mascot'
 import { Button, FeedbackSheet, QuizTopBar, SpeechBubble } from '../../components/ui'
 import { crownFlowers, crownStyleFor, store } from '../../data/store'
+import { waterCycleSet } from '../../domain/mockData'
 import type { ChildProfile, CrownStyle, Task } from '../../domain/types'
 import { en } from '../../i18n/en'
 import * as R from '../../quiz/round'
@@ -28,10 +29,14 @@ export function KidRound() {
   const { childId = '' } = useParams()
   const nav = useNavigate()
   const [params] = useSearchParams()
-  const set = store.getSet(params.get('set') ?? SET_ID) ?? store.getSet(SET_ID)!
+  const set = store.getSet(params.get('set') ?? SET_ID) ?? store.listSets()[0] ?? waterCycleSet
   const [child, setChild] = useState<ChildProfile | undefined>(() => store.getChild(childId))
-  const [practice, setPractice] = useState(false)
-  const [round, setRound] = useState(() => R.startRound(set.tasks))
+  // ?practice=id1,id2 starts a practice round with just those tasks (from results or the weekly report).
+  const practiceIds = params.get('practice')?.split(',').filter(Boolean)
+  const [practice, setPractice] = useState(!!practiceIds?.length)
+  const [round, setRound] = useState(() => R.startRound(practiceIds?.length ? set.tasks.filter((t) => practiceIds.includes(t.id)) : set.tasks))
+  const roundId = useRef(`r-${Date.now().toString(36)}`)
+  const lastSaved = useRef<string | null>(null)
   const [stage, setStage] = useState<Stage>('intro')
   const [pending, setPending] = useState<{ ready: boolean; correct: boolean; given?: string }>({ ready: false, correct: false })
   const [feedback, setFeedback] = useState<Feedback>(null)
@@ -60,21 +65,26 @@ export function KidRound() {
 
   const advance = useCallback(() => {
     if (!feedback) return
-    let r = R.answer(round, feedback.correct, feedback.mismatches)
+    let r = R.answer(round, feedback.correct, feedback.mismatches, feedback.given)
     r = R.next(r)
     setFeedback(null)
     setPending({ ready: false, correct: false })
     if (R.isFinished(r)) {
       setSummary(R.summarize(r))
-      const updated = store.finishRound(childId, {
-        id: `r-${Date.now()}`,
+      const sum = R.summarize(r)
+      const updated = store.saveRound({
+        id: roundId.current,
         setId: set.id,
         childId,
         kind: practice ? 'practice' : 'normal',
         startedAt: new Date(r.startedAt).toISOString(),
         finishedAt: new Date().toISOString(),
         results: r.results,
+        taskCount: sum.total,
+        durationSeconds: sum.seconds,
+        stars: sum.stars,
       })
+      lastSaved.current = roundId.current
       setChild(updated)
       sounds.fanfare()
       setStage('crown')
@@ -110,11 +120,29 @@ export function KidRound() {
     if (!summary) return
     const tasks = set.tasks.filter((t) => summary.mistakes.includes(t.id))
     setPractice(true)
+    roundId.current = `r-${Date.now().toString(36)}`
     setRound(R.startRound(tasks))
     setStage('intro')
   }
 
-  const leave = () => nav('/', { replace: true })
+  /** Leaving saves an unfinished round (no flower) and shows the grown-up the results. */
+  const leave = () => {
+    if (stage === 'task' && round.results.length > 0) {
+      store.saveRound({
+        id: roundId.current,
+        setId: set.id,
+        childId,
+        kind: practice ? 'practice' : 'normal',
+        startedAt: new Date(round.startedAt).toISOString(),
+        results: round.results,
+        taskCount: new Set(round.queue.map((t) => t.id)).size,
+        durationSeconds: Math.round((Date.now() - round.startedAt) / 1000),
+      })
+      lastSaved.current = roundId.current
+    }
+    if (document.fullscreenElement) document.exitFullscreen?.().catch(() => {})
+    nav(lastSaved.current && (stage !== 'intro' || round.results.length) ? `/results/${lastSaved.current}` : '/', { replace: true })
+  }
   const inARow = feedback?.correct ? round.inARow + 1 : 0
   const finishedCrown = child ? { flowers: crownFlowers(child.roundsFinished) || 7, style: crownStyleFor(child.roundsFinished - 1) } : null
 
@@ -203,7 +231,7 @@ export function KidRound() {
         <ParentGate
           onBack={() => setGate(false)}
           onLeave={leave}
-          onSettings={leave}
+          onSettings={() => nav('/me', { replace: true })}
         />
       )}
     </div>

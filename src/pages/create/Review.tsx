@@ -89,7 +89,7 @@ export function Review() {
       difficulty: draft.choices.difficulty,
       pages: draft.pages.map((p) => ({ id: p.id, imageUrl: p.dataUrl, rotation: p.rotation })),
       tasks,
-      createdAt: new Date().toISOString(),
+      createdAt: (draft.savedSetId && store.getSet(draft.savedSetId)?.createdAt) || new Date().toISOString(),
       pageText: a.pages,
       language: a.language,
     }

@@ -24,6 +24,7 @@ export interface ChildProfile {
   id: string
   accountId: string
   nickname: string
+  grade?: string
   /** Index into the 10 Kitsi avatar variants (colour + accessory). */
   avatar: number
   /** Total finished rounds; drives the flower crown (7 flowers = one crown). */
@@ -123,6 +124,8 @@ export interface TaskResult {
   correct: boolean
   /** Match pairs only: mismatches lower stars, never the score. */
   mismatches?: number
+  /** What the child answered (for the grown-up's results screen). */
+  given?: string
 }
 
 export interface Round {
@@ -134,4 +137,8 @@ export interface Round {
   /** Only finished rounds grow a flower. */
   finishedAt?: string
   results: TaskResult[]
+  /** Number of tasks planned for the round (to show "Stopped at task 9 of 15"). */
+  taskCount: number
+  durationSeconds: number
+  stars?: 1 | 2 | 3
 }

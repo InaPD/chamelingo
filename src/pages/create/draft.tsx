@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useMemo, useRef, useState, type ReactNode } from 'react'
 import { analyzePages, type GenerateResult } from '../../data/quizApi'
-import type { PageAnalysis, QuizChoices, TaskType } from '../../domain/types'
+import type { PageAnalysis, QuizChoices, QuizSet, TaskType } from '../../domain/types'
 import { pageForUpload } from './images'
 
 /** In-progress quiz being created (C1 → C11). Lives in memory until saved. */
@@ -51,6 +51,8 @@ interface Draft {
   savedSetId: string | null
   setSavedSetId: (id: string) => void
   reset: () => void
+  /** Open an existing set for editing (review) or for a new mix from its stored page text. */
+  loadSet: (set: QuizSet, opts?: { difficulty?: QuizChoices['difficulty']; asNew?: boolean }) => void
 }
 
 const Ctx = createContext<Draft | null>(null)
@@ -126,9 +128,33 @@ export function DraftProvider({ children }: { children: ReactNode }) {
     setSavedSetId(null)
   }, [])
 
+  const loadSet = useCallback((set: QuizSet, opts?: { difficulty?: QuizChoices['difficulty']; asNew?: boolean }) => {
+    runId.current++
+    setPages(set.pages.filter((p) => p.imageUrl).map((p) => ({ id: p.id, dataUrl: p.imageUrl, rotation: p.rotation ?? 0 })))
+    setAnalysis({
+      status: 'done',
+      analysis: {
+        readable: true,
+        unreadableReason: '',
+        language: set.language ?? 'English',
+        subject: set.subject,
+        grade: set.grade ?? '',
+        title: set.title,
+        topics: set.topics,
+        suggestedTypes: [],
+        warnings: [],
+        pages: set.pageText ?? [{ page: 1, text: set.tasks.map((t) => t.sourceQuote ?? '').join(' ') }],
+      },
+    })
+    setTopic({})
+    setChoices((c) => ({ ...c, difficulty: opts?.difficulty ?? set.difficulty }))
+    setResult(opts?.asNew ? null : { tasks: set.tasks, requested: set.tasks.length, dropped: [] })
+    setSavedSetId(opts?.asNew ? null : set.id)
+  }, [])
+
   const value = useMemo(
-    () => ({ pages, addPage, updatePages, analysis, startAnalysis, topic, setTopic, choices, setChoices, rememberChoices, prefilled, result, setResult, savedSetId, setSavedSetId, reset }),
-    [pages, addPage, updatePages, analysis, startAnalysis, topic, choices, rememberChoices, prefilled, result, savedSetId, reset],
+    () => ({ pages, addPage, updatePages, analysis, startAnalysis, topic, setTopic, choices, setChoices, rememberChoices, prefilled, result, setResult, savedSetId, setSavedSetId, reset, loadSet }),
+    [pages, addPage, updatePages, analysis, startAnalysis, topic, choices, rememberChoices, prefilled, result, savedSetId, reset, loadSet],
   )
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>
 }
