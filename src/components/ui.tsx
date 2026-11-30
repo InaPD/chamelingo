@@ -236,14 +236,15 @@ export function FeedbackSheet({ kind, title, message, buttonLabel, xp, onContinu
 }
 
 /* ---------- Usage meter ---------- */
-export function UsageMeter({ used, limit }: { used: number; limit: number }) {
+/** Free at launch: the Upgrade link shows only once a paid plan exists (pass upgradeHref). */
+export function UsageMeter({ used, limit, upgradeHref }: { used: number; limit: number; upgradeHref?: string }) {
   return (
     <div className="usage">
       <div className="usage__row">
         <span>
           <b>{used}</b> of {limit} free pages this month
         </span>
-        <a href="#upgrade">Upgrade</a>
+        {upgradeHref && <a href={upgradeHref}>Upgrade</a>}
       </div>
       <div className="usage__bar">
         <i style={{ width: `${Math.min(100, (used / limit) * 100)}%` }} />
@@ -265,11 +266,11 @@ export function EmptyState({ pose = 'sleepy', title, help, action }: { pose?: Ki
 }
 
 /* ---------- Toast ---------- */
-export function Toast({ children, onUndo }: { children: ReactNode; onUndo?: () => void }) {
+export function Toast({ children, onUndo, action = 'Undo' }: { children: ReactNode; onUndo?: () => void; action?: string }) {
   return (
     <div className="toast" role="status">
       {children}
-      {onUndo && <button onClick={onUndo}>Undo</button>}
+      {onUndo && <button onClick={onUndo}>{action}</button>}
     </div>
   )
 }

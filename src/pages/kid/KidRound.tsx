@@ -29,12 +29,13 @@ export function KidRound() {
   const { childId = '' } = useParams()
   const nav = useNavigate()
   const [params] = useSearchParams()
+  const [settings] = useState(store.settings)
   const set = store.getSet(params.get('set') ?? SET_ID) ?? store.listSets()[0] ?? waterCycleSet
   const [child, setChild] = useState<ChildProfile | undefined>(() => store.getChild(childId))
   // ?practice=id1,id2 starts a practice round with just those tasks (from results or the weekly report).
   const practiceIds = params.get('practice')?.split(',').filter(Boolean)
   const [practice, setPractice] = useState(!!practiceIds?.length)
-  const [round, setRound] = useState(() => R.startRound(practiceIds?.length ? set.tasks.filter((t) => practiceIds.includes(t.id)) : set.tasks))
+  const [round, setRound] = useState(() => R.startRound(practiceIds?.length ? set.tasks.filter((t) => practiceIds.includes(t.id)) : set.tasks, settings.bringBackMistakes))
   const roundId = useRef(`r-${Date.now().toString(36)}`)
   const lastSaved = useRef<string | null>(null)
   const [stage, setStage] = useState<Stage>('intro')
@@ -92,6 +93,18 @@ export function KidRound() {
     setRound(r)
   }, [feedback, round, childId, set.id, practice])
 
+  // Read-aloud starts by itself on Easy sets (setting), so non-readers can play.
+  useEffect(() => {
+    if (stage === 'task' && task && !feedback && settings.readAloudEasy && set.difficulty === 'easy') speak(spoken(task))
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [stage, task?.id, round.index])
+
+  // D3: if the app is closed during kid mode, reopening it comes back here, not to the grown-up app.
+  useEffect(() => {
+    store.setKidActive(location.hash.slice(1))
+    return () => store.setKidActive(null)
+  }, [])
+
   // Enter = Check, or Continue when a sheet is open.
   useEffect(() => {
     if (stage !== 'task' || gate) return
@@ -121,7 +134,7 @@ export function KidRound() {
     const tasks = set.tasks.filter((t) => summary.mistakes.includes(t.id))
     setPractice(true)
     roundId.current = `r-${Date.now().toString(36)}`
-    setRound(R.startRound(tasks))
+    setRound(R.startRound(tasks, settings.bringBackMistakes))
     setStage('intro')
   }
 
@@ -212,7 +225,8 @@ export function KidRound() {
         <Sheet
           task={task}
           feedback={feedback}
-          retry={retry}
+          retry={retry || !settings.bringBackMistakes}
+          showAnswer={settings.showAnswer}
           inARow={inARow}
           index={round.index}
           kitsi={
@@ -256,10 +270,11 @@ function TaskView({ task, checked, onAnswer, onMatchDone }: {
   }
 }
 
-function Sheet({ task, feedback, retry, inARow, index, kitsi, onContinue }: {
+function Sheet({ task, feedback, retry, showAnswer, inARow, index, kitsi, onContinue }: {
   task: Task
   feedback: NonNullable<Feedback>
   retry: boolean
+  showAnswer: boolean
   inARow: number
   index: number
   kitsi: React.ReactNode
@@ -282,7 +297,7 @@ function Sheet({ task, feedback, retry, inARow, index, kitsi, onContinue }: {
       kitsi={kitsi}
       message={
         <>
-          {en.quiz.theAnswerIs} <b>{correctAnswer(task)}</b>. {task.explanation}
+          {showAnswer ? <>{en.quiz.theAnswerIs} <b>{correctAnswer(task)}</b>. {task.explanation}</> : null}
           {!retry && <span className="sheet__later"> {en.quiz.tryAgainLater}</span>}
         </>
       }

@@ -27,6 +27,8 @@ npm run build    # static build in dist/
 | `src/data/store.ts` | Mock data access (localStorage); Supabase replaces it later |
 | `src/pages/create/` | Grown-up create flow: snap/upload, pages, build the quiz, generating, review, edit, hand-over (route `#/create`) |
 | `src/pages/grown/` | Grown-up app: shell (tab bar / sidebar), Home, Library, Set detail, Results + report a wrong task, Progress, Weekly report, Me + children (routes `#/`, `#/library`, `#/sets/:id`, `#/results/:id`, `#/progress`, `#/me`) |
+| `src/pages/welcome/` | Sign-in (mock magic link / Apple / Google), first-run setup: role, children, PIN, phone-lock guide (route `#/welcome`) |
+| `src/pages/system/` | No connection, something went wrong (grown-up and kid versions), 404, camera blocked |
 | `src/data/progress.ts` | Derived numbers for results, progress and the weekly report |
 | `src/data/quizApi.ts` | Calls the quiz AI functions; preview mode (sample quiz) when Supabase isn't configured |
 | `supabase/functions/` | Edge Functions `analyze-pages` and `generate-quiz`; the Claude prompts, schemas and answer checks are in `_shared/quizAi.ts` |
@@ -63,4 +65,4 @@ Before launch the functions must check a signed-in user and the 30 pages/month l
 1. Kid quiz loop ✓ (quiz shell, 4 task types, feedback, round flow, flower crown, parent gate)
 2. Create flow ✓ (snap, upload, pages, task picker, generating, review, edit, hand-over)
 3. Grown-up app ✓ (home, library, set detail, results, report a wrong task, progress, weekly report, children)
-4. Onboarding, settings, system states
+4. Onboarding, settings, system states ✓ (auth is mocked until Supabase is connected; "Preview: skip to the demo account" on the sign-in screen)

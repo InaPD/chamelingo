@@ -7,8 +7,30 @@ import type { ChildProfile, QuizSet, Round, Task } from '../domain/types'
  * Data access used by the screens. This mock keeps everything in localStorage
  * (seeded with demo data); the Supabase version will implement the same functions.
  */
-const K = { children: 'camelingo.mock.children', sets: 'camelingo.mock.sets', rounds: 'camelingo.mock.rounds', seeded: 'camelingo.mock.seeded.v2', reports: 'camelingo.mock.reports' }
+const K = { children: 'camelingo.mock.children', sets: 'camelingo.mock.sets', rounds: 'camelingo.mock.rounds', seeded: 'camelingo.mock.seeded.v2', reports: 'camelingo.mock.reports', session: 'camelingo.session', settings: 'camelingo.settings', kidActive: 'camelingo.kidActive' }
 export const MAX_CHILDREN = 10
+
+export interface Session {
+  email: string
+  name: string
+  role: 'parent' | 'teacher'
+  /** "Tutor or both": parent home with the class game switched on. */
+  teamGame?: boolean
+  /** Finished the first-run setup (role, children, PIN). */
+  onboarded: boolean
+}
+
+export interface Settings {
+  pin: string | null
+  exitMethod: 'pin' | 'hold'
+  readAloudEasy: boolean
+  showAnswer: boolean
+  bringBackMistakes: boolean
+  keepPhotos: boolean
+  weeklyEmail: boolean
+  quizLanguage: string
+}
+const defaultSettings: Settings = { pin: null, exitMethod: 'pin', readAloudEasy: true, showAnswer: true, bringBackMistakes: true, keepPhotos: false, weeklyEmail: true, quizLanguage: 'page' }
 export const FREE_PAGES = 30
 
 function read<T>(key: string, fallback: T): T {
@@ -175,7 +197,87 @@ export const store = {
 
   // ---- account ----
   /** Demo account until auth lands. */
-  account: () => ({ name: 'Alex', role: 'parent' as 'parent' | 'teacher' }),
+  account: () => {
+    const s = store.session()
+    return { name: s?.name ?? 'Alex', email: s?.email ?? '', role: s?.role ?? 'parent', teamGame: !!s?.teamGame }
+  },
+
+  // ---- session (mock auth: Supabase magic link / Apple / Google later) ----
+  session: (): Session | null => read<Session | null>(K.session, null),
+  /** Signs in. A new account starts empty; the demo account gets the sample children, sets and history. */
+  signIn(email: string, opts: { demo?: boolean; name?: string } = {}): Session {
+    const demo = !!opts.demo
+    if (!demo) {
+      write(K.children, [])
+      write(K.sets, [])
+      write(K.rounds, [])
+      write(K.seeded, true)
+    } else {
+      try {
+        ;[K.children, K.sets, K.rounds, K.seeded].forEach((k) => localStorage.removeItem(k))
+      } catch {
+        /* ignore */
+      }
+      ensureSeeded()
+    }
+    const prefix = email.split('@')[0].split(/[._+-]/)[0] || 'there'
+    const session: Session = {
+      email,
+      name: demo ? 'Alex' : opts.name ?? prefix.charAt(0).toUpperCase() + prefix.slice(1),
+      role: 'parent',
+      onboarded: demo,
+    }
+    write(K.session, session)
+    if (demo) store.updateSettings({ pin: '1234' })
+    return session
+  },
+  updateSession(patch: Partial<Session>) {
+    const s = store.session()
+    if (s) write(K.session, { ...s, ...patch })
+  },
+  signOut() {
+    try {
+      localStorage.removeItem(K.session)
+      localStorage.removeItem(K.kidActive)
+    } catch {
+      /* ignore */
+    }
+    notify()
+  },
+
+  // ---- settings (G3) ----
+  settings: (): Settings => ({ ...defaultSettings, ...read<Partial<Settings>>(K.settings, {}) }),
+  updateSettings(patch: Partial<Settings>) {
+    write(K.settings, { ...store.settings(), ...patch })
+  },
+
+  // ---- kid mode in progress (D3: reopening the app goes back into kid mode, never the grown-up app) ----
+  kidActive: () => read<string | null>(K.kidActive, null),
+  setKidActive(path: string | null) {
+    try {
+      if (path) localStorage.setItem(K.kidActive, JSON.stringify(path))
+      else localStorage.removeItem(K.kidActive)
+    } catch {
+      /* ignore */
+    }
+  },
+
+  // ---- privacy (G7) ----
+  exportData() {
+    return { exportedAt: new Date().toISOString(), account: store.account(), settings: { ...store.settings(), pin: store.settings().pin ? 'set' : null }, children: children(), sets: sets(), rounds: rounds() }
+  },
+  deletePlayHistory() {
+    write(K.rounds, [])
+    write(K.children, children().map((c) => ({ ...c, roundsFinished: 0, crownStylesEarned: [], streakDays: 0 })))
+  },
+  deleteAccount() {
+    try {
+      Object.values(K).forEach((k) => localStorage.removeItem(k))
+    } catch {
+      /* ignore */
+    }
+    notify()
+  },
   /** Reports of wrong tasks (E4). Sent to the backend later for prompt quality. */
   reportTask(r: { setId: string; taskId: string; reason: string; note: string }) {
     write(K.reports, [...read<unknown[]>(K.reports, []), { ...r, at: new Date().toISOString() }])
@@ -186,13 +288,14 @@ export const store = {
     return 14 + sets().filter((s) => s.createdAt.startsWith(month)).reduce((n, s) => n + Math.max(1, s.pages.length), 0)
   },
 
+  /** Back to the demo account with fresh sample data. */
   resetDemo() {
     try {
       Object.values(K).forEach((k) => localStorage.removeItem(k))
     } catch {
       /* ignore */
     }
-    notify()
+    store.signIn('alex@example.com', { demo: true })
   },
 }
 

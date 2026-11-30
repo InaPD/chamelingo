@@ -1,4 +1,6 @@
-import { Navigate, Route, Routes } from 'react-router-dom'
+import { Navigate, Route, Routes, useLocation } from 'react-router-dom'
+import { useOnline } from '../grown/AppShell'
+import { NoConnection } from '../system/System'
 import { Build } from './Build'
 import { Making } from './Making'
 import { Pages } from './Pages'
@@ -12,6 +14,10 @@ import './create.css'
 const startsWithCamera = () => typeof window !== 'undefined' && window.matchMedia('(pointer: coarse)').matches && window.innerWidth < 1024
 
 export function CreateFlow() {
+  const online = useOnline()
+  const { pathname } = useLocation()
+  // H1: everything except the hand-over needs the internet (review and edit keep working once a quiz exists).
+  if (!online && /\/create\/?(snap|upload|pages|build|making)?$/.test(pathname)) return <NoConnection />
   return (
     <>
       <Routes>

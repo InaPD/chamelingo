@@ -2,10 +2,20 @@ import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Icon } from '../../components/Icon'
 import { Kitsi } from '../../components/Mascot'
+import { CameraDenied } from '../system/System'
 import { MAX_PAGES, useDraft } from './draft'
 import { fileToDataUrl, sharpness, toJpeg } from './images'
 
-type CamState = 'starting' | 'live' | 'denied' | 'unavailable'
+type CamState = 'primer' | 'starting' | 'live' | 'denied' | 'unavailable'
+
+const PRIMED = 'camelingo.camPrimed'
+const wasPrimed = () => {
+  try {
+    return localStorage.getItem(PRIMED) === '1'
+  } catch {
+    return false
+  }
+}
 
 /** C1: in-app camera with a sharpness check. Desktop goes to upload unless the grown-up picks the webcam. */
 export function Snap() {
@@ -13,7 +23,8 @@ export function Snap() {
   const { pages, addPage } = useDraft()
   const video = useRef<HTMLVideoElement>(null)
   const fileInput = useRef<HTMLInputElement>(null)
-  const [cam, setCam] = useState<CamState>('starting')
+  const [primed, setPrimed] = useState(wasPrimed)
+  const [cam, setCam] = useState<CamState>(primed ? 'starting' : 'primer')
   const [sharp, setSharp] = useState<boolean | null>(null)
   const [flash, setFlash] = useState(false)
   const full = pages.length >= MAX_PAGES
@@ -24,6 +35,13 @@ export function Snap() {
     let cancelled = false
     ;(async () => {
       if (!navigator.mediaDevices?.getUserMedia) return setCam('unavailable')
+      // A10: explain before the browser asks, so fewer people tap "Don't allow". Skip if already allowed.
+      if (!primed) {
+        const state = await navigator.permissions?.query({ name: 'camera' as PermissionName }).then((p) => p.state).catch(() => 'prompt')
+        if (cancelled) return
+        if (state !== 'granted') return setCam('primer')
+      }
+      setCam('starting')
       try {
         stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment', width: { ideal: 1920 }, height: { ideal: 1080 } }, audio: false })
         if (cancelled) return stream.getTracks().forEach((t) => t.stop())
@@ -46,7 +64,16 @@ export function Snap() {
       clearInterval(timer)
       stream?.getTracks().forEach((t) => t.stop())
     }
-  }, [])
+  }, [primed])
+
+  const allow = () => {
+    try {
+      localStorage.setItem(PRIMED, '1')
+    } catch {
+      /* ignore */
+    }
+    setPrimed(true)
+  }
 
   const shoot = () => {
     const v = video.current
@@ -74,11 +101,21 @@ export function Snap() {
       <div className="vf">
         <video ref={video} playsInline muted className={cam === 'live' ? '' : 'hidden'} />
         {cam === 'starting' && <div className="vf__msg"><span className="spinner" /></div>}
-        {(cam === 'denied' || cam === 'unavailable') && (
+        {cam === 'primer' && (
+          <div className="primer">
+            <Kitsi pose="snap" size={120} />
+            <b>Kitsi needs your camera to read pages</b>
+            <p>Photos stay private and are deleted after 24 hours.</p>
+            <button className="btn btn--grape btn--grownup" onClick={allow}>Allow camera</button>
+            <button className="primer__later" onClick={() => nav('/create/upload', { replace: true })}>Not now</button>
+          </div>
+        )}
+        {cam === 'denied' && <CameraDenied onPhotos={() => fileInput.current?.click()} />}
+        {cam === 'unavailable' && (
           <div className="vf__msg">
             <Kitsi pose="oops" size={96} />
-            <b>{cam === 'denied' ? 'Camera is blocked' : 'No camera found'}</b>
-            <p>{cam === 'denied' ? 'Allow the camera in your browser settings, or add photos instead.' : 'Add photos of the pages instead.'}</p>
+            <b>No camera found</b>
+            <p>Add photos of the pages instead.</p>
             <button className="btn btn--grape btn--grownup" onClick={() => fileInput.current?.click()}>Add photos</button>
           </div>
         )}

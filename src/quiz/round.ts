@@ -14,10 +14,12 @@ export interface RoundState {
   /** Correct answers in a row (for "3 in a row!"). */
   inARow: number
   startedAt: number
+  /** "Bring back mistakes later" setting. */
+  bringBack: boolean
 }
 
-export function startRound(tasks: Task[]): RoundState {
-  return { queue: [...tasks], index: 0, results: [], retried: [], inARow: 0, startedAt: Date.now() }
+export function startRound(tasks: Task[], bringBack = true): RoundState {
+  return { queue: [...tasks], index: 0, results: [], retried: [], inARow: 0, startedAt: Date.now(), bringBack }
 }
 
 export function currentTask(s: RoundState): Task | undefined {
@@ -37,7 +39,7 @@ export function answer(s: RoundState, correct: boolean, mismatches = 0, given?: 
   const results = retry ? s.results : [...s.results, { taskId: t.id, correct, mismatches: mismatches || undefined, given: correct ? undefined : given }]
   let queue = s.queue
   let retried = s.retried
-  if (!correct && !retry && !s.retried.includes(t.id)) {
+  if (!correct && !retry && s.bringBack && !s.retried.includes(t.id)) {
     queue = [...queue, t]
     retried = [...retried, t.id]
   }
