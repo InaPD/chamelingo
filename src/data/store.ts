@@ -9,6 +9,15 @@ const KEY = 'camelingo.mock.children'
 /** Finished rounds this session (the backend will persist these for the parent report). */
 const rounds: Round[] = []
 
+const SETS_KEY = 'camelingo.mock.sets'
+function loadSets(): QuizSet[] {
+  try {
+    return JSON.parse(localStorage.getItem(SETS_KEY) ?? '[]') as QuizSet[]
+  } catch {
+    return []
+  }
+}
+
 function load(): ChildProfile[] {
   try {
     const raw = localStorage.getItem(KEY)
@@ -35,7 +44,21 @@ export const store = {
     return load().find((c) => c.id === id)
   },
   getSet(id: string): QuizSet | undefined {
-    return id === waterCycleSet.id ? waterCycleSet : undefined
+    if (id === waterCycleSet.id) return waterCycleSet
+    return loadSets().find((s) => s.id === id)
+  },
+  /** Saves a set. Photos stay in memory only in the prototype (too big for localStorage). */
+  saveSet(set: QuizSet) {
+    const sets = loadSets().filter((s) => s.id !== set.id)
+    sets.unshift({ ...set, pages: set.pages.map((p) => ({ ...p, imageUrl: '' })) })
+    try {
+      localStorage.setItem(SETS_KEY, JSON.stringify(sets.slice(0, 20)))
+    } catch {
+      /* storage full or blocked */
+    }
+  },
+  listSets(): QuizSet[] {
+    return loadSets()
   },
   /** Saves a finished round and grows the child's crown by one flower. */
   finishRound(childId: string, round: Round): ChildProfile | undefined {

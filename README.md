@@ -25,11 +25,40 @@ npm run build    # static build in dist/
 | `src/pages/kid/` | Kid mode: who's playing, round intro, quiz, crown, round complete, parent gate (route `#/play`) |
 | `src/quiz/` | Round logic (retry, stars), task views, sounds and read-aloud |
 | `src/data/store.ts` | Mock data access (localStorage); Supabase replaces it later |
+| `src/pages/create/` | Grown-up create flow: snap/upload, pages, build the quiz, generating, review, edit, hand-over (route `#/create`) |
+| `src/data/quizApi.ts` | Calls the quiz AI functions; preview mode (sample quiz) when Supabase isn't configured |
+| `supabase/functions/` | Edge Functions `analyze-pages` and `generate-quiz`; the Claude prompts, schemas and answer checks are in `_shared/quizAi.ts` |
+| `scripts/try-pages.ts` | Try quiz generation on real photos from the command line |
+
+## Quiz AI
+
+Generation runs on the server so the Claude API key never reaches the browser. Two steps: `analyze-pages` reads the photos once (vision) and returns the page text, subject, grade and warnings; `generate-quiz` writes tasks from that text only, so a new task mix doesn't re-read the photos. Every task then passes answer checks (one correct option, blank in the sentence, answer in the word bank, source quote really on the page); failures are dropped and counted.
+
+Try it on real pages without the app:
+
+```bash
+ANTHROPIC_API_KEY=... npx tsx scripts/try-pages.ts page1.jpg page2.jpg
+CLAUDE_MODEL=claude-haiku-5-5 ANTHROPIC_API_KEY=... npx tsx scripts/try-pages.ts page1.jpg   # compare a cheaper model
+```
+
+Results are saved to `try-output/` (git-ignored).
+
+Connect the app (once a Supabase project exists):
+
+```bash
+supabase functions deploy analyze-pages generate-quiz
+supabase secrets set ANTHROPIC_API_KEY=... CLAUDE_MODEL=claude-opus-5-5
+# .env.local for the web app
+VITE_SUPABASE_URL=https://<project>.supabase.co
+VITE_SUPABASE_ANON_KEY=<anon key>
+```
+
+Before launch the functions must check a signed-in user and the 30 pages/month limit (marked TODO).
 
 ## Build phases
 
 0. Design system ✓
 1. Kid quiz loop ✓ (quiz shell, 4 task types, feedback, round flow, flower crown, parent gate)
-2. Create flow (snap, task picker, generating)
+2. Create flow ✓ (snap, upload, pages, task picker, generating, review, edit, hand-over)
 3. Grown-up app (home, library, results)
 4. Onboarding, settings, system states

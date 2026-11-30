@@ -37,6 +37,13 @@ const paths = {
     </>
   ),
   back: <path d="M14.5 5.5L8 12l6.5 6.5" />,
+  refresh: <path d="M19 12a7 7 0 11-2.05-4.95M19 4.5V8h-3.5" />,
+  trash: <path d="M5 7h14M10 7V5h4v2M7 7l1 12.5h8L17 7M10.5 11v5M13.5 11v5" />,
+  edit: <path d="M5 19l1-4L15.5 5.5a2.1 2.1 0 013 3L9 18l-4 1zM13.5 7.5l3 3" />,
+  flag: <path d="M6 20V4.5M6 5h11l-2.5 4L17 13H6" />,
+  up: <path d="M6 14.5L12 8.5l6 6" />,
+  down: <path d="M6 9.5l6 6 6-6" />,
+  page: <path d="M7 3.5h7l4 4V20a.5.5 0 01-.5.5h-10.5a.5.5 0 01-.5-.5V4a.5.5 0 01.5-.5zM14 3.5V8h4M9 12h6M9 15.5h6" />,
   sparkles: (
     <path d="M12 4l1.6 4.4L18 10l-4.4 1.6L12 16l-1.6-4.4L6 10l4.4-1.6zM18.5 15l.7 1.8 1.8.7-1.8.7-.7 1.8-.7-1.8-1.8-.7 1.8-.7z" fill="currentColor" strokeLinejoin="round" />
   ),

@@ -36,7 +36,10 @@ export type CrownStyle = 'daisy' | 'sunflower' | 'cherryBlossom' | 'rainbow'
 
 export interface PageScan {
   id: string
+  /** Downscaled photo (data URL in the prototype, storage URL later). */
   imageUrl: string
+  /** Quarter turns clockwise applied by the grown-up. */
+  rotation?: 0 | 1 | 2 | 3
   /** Text the AI read from the page, kept so quizzes can be regenerated. */
   extractedText?: string
 }
@@ -47,6 +50,9 @@ export interface TaskBase {
   prompt: string
   /** One-line explanation shown on the "oops" sheet. */
   explanation?: string
+  /** Sentence(s) from the page that prove the answer (shown to the grown-up in review). */
+  sourceQuote?: string
+  sourcePage?: number
 }
 
 export interface MultipleChoiceTask extends TaskBase {
@@ -87,6 +93,29 @@ export interface QuizSet {
   pages: PageScan[]
   tasks: Task[]
   createdAt: string
+  /** Page text read once by the AI, so a new task mix doesn't re-read the photos. */
+  pageText?: { page: number; text: string }[]
+  language?: string
+}
+
+/** What the AI read from the photographed pages (content check). */
+export interface PageAnalysis {
+  readable: boolean
+  unreadableReason: string
+  language: string
+  subject: Subject
+  grade: string
+  title: string
+  topics: string[]
+  suggestedTypes: TaskType[]
+  warnings: string[]
+  pages: { page: number; text: string }[]
+}
+
+export interface QuizChoices {
+  counts: Record<TaskType, number>
+  difficulty: Difficulty
+  mode: 'kid' | 'class'
 }
 
 export interface TaskResult {

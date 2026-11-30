@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { useNavigate, useParams } from 'react-router-dom'
+import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { Kitsi } from '../../components/Mascot'
 import { Button, FeedbackSheet, QuizTopBar, SpeechBubble } from '../../components/ui'
 import { crownFlowers, crownStyleFor, store } from '../../data/store'
@@ -27,7 +27,8 @@ const SET_ID = 'set-water-cycle'
 export function KidRound() {
   const { childId = '' } = useParams()
   const nav = useNavigate()
-  const set = store.getSet(SET_ID)!
+  const [params] = useSearchParams()
+  const set = store.getSet(params.get('set') ?? SET_ID) ?? store.getSet(SET_ID)!
   const [child, setChild] = useState<ChildProfile | undefined>(() => store.getChild(childId))
   const [practice, setPractice] = useState(false)
   const [round, setRound] = useState(() => R.startRound(set.tasks))

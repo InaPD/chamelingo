@@ -12,6 +12,10 @@ export function Home() {
       <h1>Camelingo</h1>
       <p className="t-body t-muted">Preview build. Pick what to look at.</p>
       <div className="hub__cards">
+        <Link to="/create" className="hub__card">
+          <b>Make a quiz</b>
+          <span>Grown-up: snap or upload pages, pick task types, review every task, hand over.</span>
+        </Link>
         <Link to="/play" className="hub__card">
           <b>Play a round</b>
           <span>Kid mode: The Water Cycle, 6 tasks of 4 types, flower crown, parent gate (PIN 1234).</span>
