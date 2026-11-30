@@ -211,13 +211,15 @@ interface FeedbackSheetProps {
   onContinue?: () => void
   /** Render in place (for the component sheet) instead of fixed to the viewport bottom. */
   inline?: boolean
+  /** Custom Kitsi (e.g. with the child's crown and subject colour). */
+  kitsi?: ReactNode
 }
 
-export function FeedbackSheet({ kind, title, message, buttonLabel, xp, onContinue, inline }: FeedbackSheetProps) {
+export function FeedbackSheet({ kind, title, message, buttonLabel, xp, onContinue, inline, kitsi }: FeedbackSheetProps) {
   const ok = kind === 'correct'
   return (
     <div className={`sheet sheet--${ok ? 'ok' : 'no'} ${inline ? 'sheet--inline' : ''}`} role="status">
-      <Kitsi pose={ok ? 'happy' : 'oops'} size={128} className="sheet__kitsi" />
+      <span className="sheet__kitsi">{kitsi ?? <Kitsi pose={ok ? 'happy' : 'oops'} size={128} />}</span>
       {ok && xp ? <span className="sheet__xp"><XpPill xp={xp} /></span> : null}
       <div className="sheet__hd">
         <span className="sheet__badge">

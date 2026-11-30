@@ -6,7 +6,9 @@ import mirabel from '../assets/mascots/mirabel-happy.svg'
 import tilda from '../assets/mascots/tilda-happy.svg'
 import shelby from '../assets/mascots/shelby-happy.svg'
 import percy from '../assets/mascots/percy-happy.svg'
-import type { Subject } from '../domain/types'
+import type { CrownStyle, Subject } from '../domain/types'
+import { Crown } from './Crown'
+import { subjectHue } from './mascotArt'
 
 /** Poses with art today. Missing ones render a labelled placeholder until the art exists. */
 const kitsiArt = { neutral: kitsiNeutral, happy: kitsiHappy, oops: kitsiOops, snap: kitsiSnap } as const
@@ -19,51 +21,55 @@ export type KitsiPose =
   | 'pointing'
   | 'guard'
 
-/**
- * Temporary colour shift per subject. The SVG art is teal-green-yellow; a hue rotation
- * gets close until per-subject art exists. Rainbow = perfect round.
- */
-const subjectHue: Record<Subject | 'rainbow', number> = {
-  other: 0,
-  science: 40,
-  maths: 110,
-  language: 175,
-  history: -100,
-  rainbow: 0,
-}
-
 interface KitsiProps {
   pose?: KitsiPose
   size?: number
   subject?: Subject | 'rainbow'
+  /** Extra hue shift, used for child avatar colours. */
+  hue?: number
+  /** Flower crown worn in kid mode. */
+  crown?: { flowers: number; style: CrownStyle; growLast?: boolean; glow?: boolean }
+  /** Show poses without art as labelled grey placeholders (design page). */
+  showMissing?: boolean
   className?: string
 }
 
-export function Kitsi({ pose = 'neutral', size = 92, subject = 'other', className = '' }: KitsiProps) {
-  const art = pose in kitsiArt ? kitsiArt[pose as keyof typeof kitsiArt] : null
-  if (!art) {
-    const fallback = pose === 'celebrating' || pose === 'hello' ? kitsiHappy : kitsiNeutral
+const stand_in = { hello: 'happy', celebrating: 'happy', reading: 'snap', sleepy: 'neutral', pointing: 'neutral', guard: 'neutral' } as const
+
+export function Kitsi({ pose = 'neutral', size = 92, subject = 'other', hue, crown, showMissing, className = '' }: KitsiProps) {
+  const missing = !(pose in kitsiArt)
+  // Poses without art yet borrow the closest existing pose. The design page shows them as labelled placeholders.
+  const art = missing ? kitsiArt[stand_in[pose as keyof typeof stand_in]] : kitsiArt[pose as keyof typeof kitsiArt]
+  if (missing && showMissing) {
     return (
       <span className={`kitsi-placeholder ${className}`} style={{ width: size, height: size }} title={`Kitsi ${pose}: art needed`}>
-        <img src={fallback} alt="" width={size} height={size} />
+        <img src={art} alt="" width={size} height={size} />
         <em>{pose}</em>
       </span>
     )
   }
   const rainbow = subject === 'rainbow'
-  return (
+  const deg = hue ?? subjectHue[subject]
+  const img = (
     <img
       src={art}
       alt=""
       width={size}
       height={size}
-      className={`kitsi ${rainbow ? 'kitsi--rainbow' : ''} ${className}`}
-      style={rainbow ? undefined : { filter: subjectHue[subject] ? `hue-rotate(${subjectHue[subject]}deg)` : undefined }}
+      className={`kitsi ${rainbow ? 'kitsi--rainbow' : ''} ${crown ? '' : className}`}
+      style={rainbow || !deg ? undefined : { filter: `hue-rotate(${deg}deg)` }}
     />
+  )
+  if (!crown) return img
+  return (
+    <span className={`kitsi-wrap ${className}`} style={{ width: size, height: size }}>
+      {img}
+      <Crown {...crown} />
+    </span>
   )
 }
 
-export const teamMascots = { mirabel, tilda, shelby, percy } as const
+const teamMascots = { mirabel, tilda, shelby, percy } as const
 export type TeamMascot = keyof typeof teamMascots
 
 export function TeamMascotImg({ name, size = 128 }: { name: TeamMascot; size?: number }) {

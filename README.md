@@ -21,13 +21,15 @@ npm run build    # static build in dist/
 | `src/components/Mascot.tsx` | Kitsi poses (placeholders for poses without art yet), team mascots |
 | `src/domain/types.ts` | Data model shared by the screens and, later, Supabase |
 | `src/i18n/en.ts` | All user-facing text, ready for translation |
-| `src/pages/DesignSystem.tsx` | Living component sheet (route `#/`) |
-| `src/pages/QuizDemo.tsx` | Multiple-choice screen built from components only (route `#/quiz-demo`) |
+| `src/pages/DesignSystem.tsx` | Living component sheet (route `#/design`) |
+| `src/pages/kid/` | Kid mode: who's playing, round intro, quiz, crown, round complete, parent gate (route `#/play`) |
+| `src/quiz/` | Round logic (retry, stars), task views, sounds and read-aloud |
+| `src/data/store.ts` | Mock data access (localStorage); Supabase replaces it later |
 
 ## Build phases
 
 0. Design system ✓
-1. Kid quiz loop (quiz shell, 4 task types, feedback, round flow, flower crown, parent gate)
+1. Kid quiz loop ✓ (quiz shell, 4 task types, feedback, round flow, flower crown, parent gate)
 2. Create flow (snap, task picker, generating)
 3. Grown-up app (home, library, results)
 4. Onboarding, settings, system states

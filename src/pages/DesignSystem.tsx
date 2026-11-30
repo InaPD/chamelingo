@@ -66,8 +66,8 @@ export function DesignSystem() {
           </h1>
           <p>Phase 0 · tokens, components and Kitsi, built from the approved mockups.</p>
         </div>
-        <Link to="/quiz-demo" className="ds-cta">
-          <Button size="grownup" icon="sparkles">Try the quiz screen</Button>
+        <Link to="/play" className="ds-cta">
+          <Button size="grownup" icon="sparkles">Play a round</Button>
         </Link>
       </header>
 
@@ -202,7 +202,7 @@ export function DesignSystem() {
         <div className="ds-poses">
           {poses.map((p) => (
             <figure key={p}>
-              <Kitsi pose={p} size={110} />
+              <Kitsi pose={p} size={110} showMissing />
               <figcaption>{p}</figcaption>
             </figure>
           ))}

@@ -158,3 +158,11 @@
 .kitsi-placeholder { position: relative; display: inline-block; flex: none; }
 .kitsi-placeholder img { opacity: 0.35; filter: grayscale(1); }
 .kitsi-placeholder em { position: absolute; inset: auto 0 6px; text-align: center; font-style: normal; font-size: 11px; font-weight: 900; text-transform: uppercase; letter-spacing: 0.6px; color: var(--grape-d); background: rgba(255, 255, 255, 0.85); border: 1.5px dashed var(--grape); border-radius: 8px; padding: 2px 4px; }
+
+/* ---------- Crown ---------- */
+.kitsi-wrap { position: relative; display: inline-block; flex: none; }
+.kitsi-wrap > .crown { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+.crown--glow { filter: drop-shadow(0 0 6px #fff6) drop-shadow(0 0 10px #ffc531aa); animation: glow 1s ease-in-out infinite alternate; }
+.crown__new { transform-box: fill-box; transform-origin: center; animation: bloom 1.1s var(--spring) both; }
+@keyframes bloom { 0% { transform: scale(0); } 40% { transform: scale(0.35); } 100% { transform: scale(1); } }
+@keyframes glow { to { filter: drop-shadow(0 0 10px #fff) drop-shadow(0 0 18px #ffc531); } }
